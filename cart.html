@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nova Fashion | My Cart</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background: #f8fafc; font-family:'Inter',sans-serif; color:#161e2e; }
+    .navbar-brand { font-weight:700; }
+    .cart-panel { border-radius: 30px; box-shadow: 0 28px 70px rgba(15, 23, 42, .1); }
+    .card-summary { border-radius: 28px; background: #fff; box-shadow: 0 20px 48px rgba(15, 23, 42, .08); }
+    .badge-status { background: #8b5cf6; }
+    .btn-checkout { background: #7c3aed; border: none; }
+    .btn-checkout:hover { background: #6d28d9; }
+    .empty-state { min-height: 300px; }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+    <div class="container">
+      <a class="navbar-brand" href="index.html">Nova Fashion</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navCart">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navCart">
+        <ul class="navbar-nav ms-auto align-items-lg-center">
+          <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="contact.html">Contact</a></li>
+          <li class="nav-item"><a class="nav-link" href="login.html">Login</a></li>
+          <li class="nav-item"><a class="nav-link" href="register.html">Register</a></li>
+          <li class="nav-item"><a class="nav-link" href="profile.html">Profile</a></li>
+          <li class="nav-item"><a class="nav-link active" href="cart.html">My Cart</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <section class="py-5">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-lg-8">
+          <div class="cart-panel bg-white p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+              <div>
+                <h3 class="mb-0">My Shopping Cart</h3>
+                <p class="text-muted mb-0">Review selected items before checkout.</p>
+              </div>
+              <span class="badge badge-status text-white py-2 px-3" id="itemCount">0 items</span>
+            </div>
+            <div id="cartContainer"></div>
+            <div id="emptyCart" class="text-center text-muted empty-state d-none">
+              <p class="fs-5">Your cart is empty.</p>
+              <a href="index.html" class="btn btn-outline-primary">Continue Shopping</a>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="card-summary p-4">
+            <h5 class="mb-4">Order Summary</h5>
+            <div class="d-flex justify-content-between mb-3">
+              <span>Subtotal</span>
+              <strong id="subtotalAmount">$0.00</strong>
+            </div>
+            <div class="d-flex justify-content-between mb-3">
+              <span>Discount</span>
+              <strong id="discountAmount">$0.00</strong>
+            </div>
+            <div class="d-flex justify-content-between mb-4">
+              <span>Shipping</span>
+              <strong id="shippingAmount">$10.00</strong>
+            </div>
+            <div class="border-top pt-3 mb-4 d-flex justify-content-between align-items-center">
+              <span class="fw-semibold">Total</span>
+              <strong id="totalAmount">$0.00</strong>
+            </div>
+            <button id="checkoutBtn" class="btn btn-checkout text-white w-100 mb-3">Checkout</button>
+            <button id="clearCartBtn" class="btn btn-outline-secondary w-100">Clear Cart</button>
+            <div id="cartNotice" class="mt-3 text-success d-none">Checkout completed! Your cart has been saved.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="py-4 bg-white text-center text-muted border-top">
+    <div class="container">Nova Fashion • Cart uses localStorage to persist items between pages.</div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const defaultCart = [
+      { id: 1, name: 'Silk Midi Dress', price: 129, qty: 1, image: 'https://images.unsplash.com/photo-1521334884684-d80222895322?auto=format&fit=crop&w=900&q=80' },
+      { id: 2, name: 'Pearl Statement Earrings', price: 48, qty: 2, image: 'https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=900&q=80' }
+    ];
+
+    function getCart() {
+      const cartJson = localStorage.getItem('novaFashionCart');
+      return cartJson ? JSON.parse(cartJson) : null;
+    }
+
+    function saveCart(cart) {
+      localStorage.setItem('novaFashionCart', JSON.stringify(cart));
+    }
+
+    function formatCurrency(value) {
+      return '$' + value.toFixed(2);
+    }
+
+    function renderCart() {
+      let cart = getCart();
+      if (!cart) {
+        cart = defaultCart;
+        saveCart(cart);
+      }
+      const container = document.getElementById('cartContainer');
+      const emptyCart = document.getElementById('emptyCart');
+      const itemCount = document.getElementById('itemCount');
+
+      if (!cart.length) {
+        container.innerHTML = '';
+        emptyCart.classList.remove('d-none');
+        itemCount.textContent = '0 items';
+        updateSummary([]);
+        return;
+      }
+
+      emptyCart.classList.add('d-none');
+      itemCount.textContent = `${cart.reduce((sum,item)=>(sum+item.qty),0)} items`;
+
+      let html = '<div class="table-responsive"><table class="table align-middle mb-0"><tbody>';
+      cart.forEach(item => {
+        html += `
+          <tr>
+            <td style="width: 100px;"><img src="${item.image}" alt="${item.name}" class="rounded-4" style="width:100px;height:100px;object-fit:cover;"></td>
+            <td>
+              <h6 class="mb-2">${item.name}</h6>
+              <div class="d-flex align-items-center gap-2">
+                <button class="btn btn-sm btn-outline-secondary" data-action="decrease" data-id="${item.id}">-</button>
+                <span>${item.qty}</span>
+                <button class="btn btn-sm btn-outline-secondary" data-action="increase" data-id="${item.id}">+</button>
+              </div>
+            </td>
+            <td><strong>${formatCurrency(item.price * item.qty)}</strong></td>
+            <td><button class="btn btn-sm btn-outline-danger" data-action="remove" data-id="${item.id}">Remove</button></td>
+          </tr>
+        `;
+      });
+      html += '</tbody></table></div>';
+      container.innerHTML = html;
+      updateSummary(cart);
+      attachCartEvents();
+    }
+
+    function updateSummary(cart) {
+      const subtotal = cart.reduce((sum, item) => sum + item.qty * item.price, 0);
+      const discount = subtotal > 200 ? 20 : 0;
+      const shipping = subtotal > 0 ? 10 : 0;
+      const total = subtotal - discount + shipping;
+      document.getElementById('subtotalAmount').textContent = formatCurrency(subtotal);
+      document.getElementById('discountAmount').textContent = formatCurrency(discount);
+      document.getElementById('shippingAmount').textContent = formatCurrency(shipping);
+      document.getElementById('totalAmount').textContent = formatCurrency(total);
+    }
+
+    function attachCartEvents() {
+      document.querySelectorAll('[data-action]').forEach(button => {
+        button.addEventListener('click', event => {
+          const action = button.getAttribute('data-action');
+          const id = Number(button.getAttribute('data-id'));
+          let cart = getCart() || [];
+          const item = cart.find(product => product.id === id);
+          if (!item) return;
+          if (action === 'increase') item.qty += 1;
+          if (action === 'decrease') item.qty = Math.max(1, item.qty - 1);
+          if (action === 'remove') cart = cart.filter(product => product.id !== id);
+          saveCart(cart);
+          renderCart();
+        });
+      });
+    }
+
+    document.getElementById('checkoutBtn').addEventListener('click', () => {
+      const cart = getCart() || [];
+      if (!cart.length) return;
+      const orders = JSON.parse(localStorage.getItem('novaFashionOrders') || '[]');
+      orders.push({ id: Date.now(), items: cart, total: cart.reduce((sum, item) => sum + item.price * item.qty, 0), purchasedAt: new Date().toISOString() });
+      localStorage.setItem('novaFashionOrders', JSON.stringify(orders));
+      saveCart([]);
+      document.getElementById('cartNotice').classList.remove('d-none');
+      renderCart();
+    });
+
+    document.getElementById('clearCartBtn').addEventListener('click', () => {
+      saveCart([]);
+      renderCart();
+    });
+
+    renderCart();
+  </script>
+</body>
+</html>
